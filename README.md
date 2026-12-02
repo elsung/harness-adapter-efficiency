@@ -89,3 +89,32 @@ Run the same few tasks with and without the adapter and compare **tool calls and
 - Tasks: 5 single-function tasks with hidden tests (expression parser without eval, LRU cache, longest valid parentheses, topological sort with cycle detection, minimum window substring) plus a multi-file bug hunt in a small package. Each task in a fresh folder, 12-minute cap per task.
 - Measured per run: tasks passed, wall time, tool calls, turns, output tokens, thinking tokens.
 - Base quants: Unsloth UD-Q4_K_M (Qwen3.8-27B) and UD-Q4_K_XL (Inkling 2 Mini) unless noted. Adapter scores on the cards were measured on BF16; lower-bit bases drift further from the trained behaviour, so note the quant you test.
+
+## Sources
+
+The technique and the adapters are Hugging Face's work; the measurements above are ours.
+
+**Research**
+- [Harness adapters: Safe RL for efficient agentic development](https://huggingface.co/blog/harness-hub/harness-adapters) (Hugging Face blog, Nov 2026)
+- [harness-hub on Hugging Face](https://huggingface.co/harness-hub)
+
+**Model cards** (training details and the reported benchmark numbers)
+- [harness-hub/Qwen3.8-27B-pi-adapted](https://huggingface.co/harness-hub/Qwen3.8-27B-pi-adapted)
+- [harness-hub/Qwen3.8-27B-opencode-adapted](https://huggingface.co/harness-hub/Qwen3.8-27B-opencode-adapted)
+- [harness-hub/Qwen3.8-27B-super-adapter](https://huggingface.co/harness-hub/Qwen3.8-27B-super-adapter)
+- [harness-hub/Inkling-2-Mini-pi-adapted](https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted)
+- [harness-hub/Inkling-2-Mini-pi-adapted-GGUF](https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted-GGUF)
+- [jongstra/Qwen3.8-27B-pi-adapted-oQ6-bf16-mtp-dflash2-kapitsa](https://huggingface.co/jongstra/Qwen3.8-27B-pi-adapted-oQ6-bf16-mtp-dflash2-kapitsa) (community merged build for Kapitsa)
+
+**Agents**
+- pi: [pi.dev](https://pi.dev/) · [github.com/earendil-works/pi](https://github.com/earendil-works/pi)
+- OpenCode: [opencode.ai](https://opencode.ai/) · [github.com/anomalyco/opencode](https://github.com/anomalyco/opencode)
+- Hermes Agent: [github.com/NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent)
+
+**Engines**
+- llama.cpp: [convert_lora_to_gguf.py](https://github.com/ggml-org/llama.cpp/blob/master/convert_lora_to_gguf.py) · [Introducing GGUF-my-LoRA](https://huggingface.co/blog/ngxson/gguf-my-lora) (PEFT to GGUF, `--lora` / `--lora-scaled`) · [server options](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
+- oMLX: [PR #5449, apply LoRA adapters from model settings](https://github.com/jundot/omlx/pull/5449) · [releases](https://github.com/jundot/omlx/releases)
+- Kapitsa: [github.com/nace-ai/kapitsa](https://github.com/nace-ai/kapitsa)
+
+**Benchmark**
+- [SWE-Bench Pro leaderboard](https://labs.scale.com/leaderboard/swe_bench_pro) (Scale)
