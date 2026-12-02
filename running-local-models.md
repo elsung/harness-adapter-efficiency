@@ -151,6 +151,18 @@ This is a 320B-A18B MoE. Except for the two rows marked **base**, all benchmark 
 
 `reasoning_effort: none` left thinking enabled on this architecture, and MTP slowed prose generation. On the 128 GB M5 Max, choose fully GPU-resident IQ2_XS for speed or expert-pool IQ3_XXS for writing quality. On a 96 GB NVIDIA card, choose llama.cpp IQ3_XXS with CPU-offloaded experts. Writing scores swing about ±2/12 between individual runs, so compare means from at least three runs.
 
+## Qwen3.8 Flash-Next across hardware
+
+| Hardware | Quant (size) | Engine and settings | Decode tok/s | Notes |
+|---|---|---|---|---|
+| Apple M5 Max 128 GB | UD-Q4_K_XL (85 GB) | Splash | 90–107 | Speed pick |
+| Apple M5 Max 128 GB | UD-Q5_K_XL | Splash, experts streamed from SSD | 71–83 | Quality pick |
+| Apple M2 Ultra 192 GB | 4-bit MLX with MTP | oMLX | 65; ~55–62 on roleplay-style writing with a long preset | Writing 7/12 |
+| Dual Xeon E5-2680 v2 (AVX only), 504 GB DDR3-1600, 1× RTX 3080 20 GB | UD-IQ4_XS (~94 GB) | Strata 0.1.69 (local CUDA build), DFlash2 draft model (spec 6, draft confidence 0.7), KV int8, `numactl --interleave=all` (+11%), 128K context (32K resident) | 64–68 short, 69.7 sustained; prefill ~1,260 at 4.5K | 19.2 GB VRAM, ~92 GB RAM. UD-IQ3_XXS: 80.4 median. A second, older GPU as expert cache gave 0% gain |
+| RTX 5070 Ti + 2× RTX 5080 (48 GB VRAM), 128 GB DDR4 | NVFP4 (~177B pack) | Strata 0.1.59, 3-way layer split, KV int8, MTP spec 4, 32K | not measured yet | 95.6% pass on a 30-task coding eval, ~2,055 output tokens per solve |
+
+The old dual-Xeon box shows how far a big MoE goes with lots of slow RAM and a single 20 GB card. A draft model plus NUMA interleaving got it to about 65–70 tok/s.
+
 ## Lessons from the runs
 
 **Give thinking a model-specific stopping point.** For Qwen3.8-27B writing on Splash, use high effort, a 2K thinking cap, and an end line. That combination earned 10/12 and halved the wait. Leave Inkling 2 Mini uncapped on Splash. A cap that improved Qwen’s writing caused Inkling to return empty answers.
