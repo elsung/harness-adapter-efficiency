@@ -41,6 +41,8 @@ Measured 2026-12-02 on an Apple M5 Max (128 GB). Small test set, single runs: tr
 
 What the model cards report (BF16 on vLLM): the Qwen3.8-27B pi adapter raised hard SWE-bench Pro from 39.2% to 64.7% with thinking off, about the base model's high-thinking result with ~4.5x fewer tokens. The OpenCode adapter cut median tokens per task from 31.8k to 3.9k.
 
+See also: [running-local-models.md](running-local-models.md), our measured engine, quant and settings picks per model family and hardware class (Apple M5 Max / M2 Ultra, several NVIDIA setups), for chat, coding, long documents, writing and agents.
+
 ## How to use one
 
 ### 1. Pick the adapter for your agent
