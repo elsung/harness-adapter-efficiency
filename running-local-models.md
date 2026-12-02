@@ -46,6 +46,18 @@ The 320B results below distinguish measurements on a GLM-5.3-Flash-architecture 
 
 The 139 GB format exceeds the machine’s unified memory before allowing for context. If you want that format, the expert pool made a substantial difference. If you want resident Q2, check weight compatibility first. ds4 loads only its own GGUF layout.
 
+### DeepSeek V4.1 Flash
+
+Osaurus was the only engine we found that could read this model’s JANG format. At JANGHT1.4, the resident weights use about 1.43 bits per weight. Osaurus reads roughly 189 GB of n-gram (Engram) tables from SSD. The model takes 284 GB on disk, and wired memory peaked at 105 GB on the 128 GB M5 Max.
+
+| Use | Model · engine | Quant | KV | Context | Thinking | Measured tok/s |
+|---|---|---|---|---|---|---|
+| Short replies and code | DeepSeek V4.1 Flash · Osaurus | JANGHT1.4 | Default | Short | Off | 33 short, 71 code (decode) |
+| Long prompts | DeepSeek V4.1 Flash · Osaurus | JANGHT1.4 | Default | 8K | Off | 718 prefill, 37 decode |
+| Long prompts | DeepSeek V4.1 Flash · Osaurus | JANGHT1.4 | Default | 32K | Off | 734 prefill, 38 decode |
+
+Qwen3.8 Flash-Next UD-Q4_K_XL on Splash was about three times faster, used less memory and matched DeepSeek on our quality checks. Both scored 6/6 on code. DeepSeek runs, but 105 GB of wired memory leaves too little headroom for daily use on the 128 GB machine. DeepSeek on the M2 Ultra was not measured.
+
 ## Apple M2 Ultra, 192 GB
 
 These Splash results used an unofficial M1/M2 port built from source with macOS 27 and Xcode 27. The official Splash build requires M3 or later. The distinction matters when choosing an engine from the table. The measured speeds belong to that port.
@@ -61,6 +73,22 @@ These Splash results used an unofficial M1/M2 port built from source with macOS 
 Inkling gives a same-machine comparison. The Splash port delivered 131 tok/s on code, 90 on chat, and 60 at 32K. oMLX delivered 87, 87, and 43 on the corresponding tests. The two engines were close for short chat. The port’s advantage was easier to see during code generation and at longer context. Inkling is a candidate for writing here, although we have no M2 Ultra writing score for it.
 
 An older run of Qwen3.8 Flash-Next on oMLX reached 65 tok/s on this machine. That is a reference point for the larger family. The older result does not include the workload breakdown available for Qwen3.6 and Inkling.
+
+### Big MoE models
+
+The 192 GB M2 Ultra had about 72 GB available for a model beside another resident workload, or 88 GB when we gave the model more room. All llama.cpp runs used build b12845 with f16 KV, 32K context and thinking off.
+
+| Use | Model · engine | Quant | KV | Context | Thinking | Measured tok/s |
+|---|---|---|---|---|---|---|
+| Creative writing | GLM-4.5-Air-class 106B MoE · llama.cpp | 66 GB GGUF | f16 | 32K | Off | 49.8 |
+| Long replies | Qwen3.8 Flash-Next · oMLX | 4-bit oQ4e with MTP | not measured | not measured | not measured | 65 on roleplay-style writing |
+| Coding | Expert-pruned GLM-4.7 218B-A32B · llama.cpp | UD-IQ2_M (86 GB) | f16 | 32K | Off | 23 with 6 experts, 21.3 with 8 |
+
+The best writing result on this machine was measured on a GLM-4.5-Air-architecture model. It scored 9/12, averaged about 257 words per reply and produced no loops in 12 replies. It followed rules and hit exact word counts most consistently, and it fit the 72 GB budget. Qwen needed the 88 GB budget and gave longer replies at about 335 words each, scoring 7/12 with no loops in 12 replies.
+
+The 86 GB expert-pruned GLM-4.7 needed the 88 GB budget. It scored 6/6 on code and 6/12 on writing. To get zero loops in 12 replies, we used DRY with multiplier 0.8, base 1.75, allowed length 2 and range 2048, plus `repeat_penalty` 1.05 over 256 tokens. Six active experts gave the higher speed in the table. Eight was the default.
+
+The 70 GB i1-IQ2_XXS version fit the 72 GB budget and reached 24 tok/s with six experts or 22.1 with eight. Avoid IQ2_XXS for prose. Writing fell to 4/12, four of 12 replies looped, and replies ran to 583–745 words. Unpruned GLM-4.7 was not measured because no 2-bit build fit beside the other workload.
 
 ## NVIDIA 2 × 24 GB with 128 GB DDR4
 
@@ -103,6 +131,25 @@ For writing, the best documented configuration here used llama.cpp at IQ3_XXS wi
 | Agents | GLM 320B class · llama.cpp | IQ3_XXS | Unreported | 32K | Zero budget | Not measured for agent runs |
 
 At IQ4_XS, llama.cpp paged experts from NVMe and fell to about 16 tok/s, measured on a GLM-5.3-Flash-architecture model. The Strata-GLM fork ran the **base** GLM-5.3-Flash at UD-IQ4_XS and achieved 24–25 tok/s decode with about 1,000 tok/s prefill. Check the tensor format when choosing weights for that fork. It cannot load third-party quants whose mHC tensors use F32.
+
+## GLM-5.3-Flash class across hardware
+
+This is a 320B-A18B MoE. Except for the two rows marked **base**, all benchmark results were measured on a GLM-5.3-Flash-architecture model.
+
+| Hardware | Quant (size) | Engine | Decode tok/s | Thinking setting | Writing |
+|---|---|---|---|---|---|
+| Apple M5 Max 128 GB | IQ2_XS (101 GB, all on GPU) | llama.cpp | 36 short, ~26–34 writing, 24 at 32K | Off via `--reasoning-budget 0` | 8.25/12 (mean of runs) |
+| Apple M5 Max 128 GB | IQ3_XXS (139 GB, exceeds RAM) | Metal expert-pool engine with SSD reads | 13.5–16 (5 in llama.cpp) | Off | 9.25/12 |
+| Apple M5 Max 128 GB | **Base**, Q2 in engine’s own layout | ds4 | 36 short, 29.8 at 32K | Off | 9/12 (one run) |
+| Apple M2 Ultra 192 GB | No build fit beside the other resident workload | — | not measured | — | not measured |
+| NVIDIA 3×16 GB Blackwell + 128 GB DDR4 | IQ2_XXS (94 GB) | CUDA expert-pool engine, layers split across 3 GPUs | 28.8 (prefill 760 at 32K) | Off | 9/12 |
+| NVIDIA 3×16 GB Blackwell + 128 GB DDR4 | IQ3_XXS | llama.cpp | 6.45 | Off | not measured |
+| NVIDIA 96 GB card + 96 GB DDR5 | IQ3_XXS | llama.cpp, `--n-cpu-moe 17` | 22–23 (prefill 480–510) | Off via `--reasoning-budget 0` | 10/12 |
+| NVIDIA 96 GB card + 96 GB DDR5 | IQ4_XS | llama.cpp, experts paged from NVMe | ~16 | Off | Lower than IQ3_XXS |
+| NVIDIA 96 GB card + 96 GB DDR5 | **Base**, UD-IQ4_XS | Strata-GLM fork | 24–25 (prefill ~1,000) | Limited via `reasoning_budget_tokens=1` | Not comparable |
+| NVIDIA 2×24 GB + 128 GB DDR4 | not measured | — | not measured (estimate 4–6 with experts in RAM) | — | not measured |
+
+`reasoning_effort: none` left thinking enabled on this architecture, and MTP slowed prose generation. On the 128 GB M5 Max, choose fully GPU-resident IQ2_XS for speed or expert-pool IQ3_XXS for writing quality. On a 96 GB NVIDIA card, choose llama.cpp IQ3_XXS with CPU-offloaded experts. Writing scores swing about ±2/12 between individual runs, so compare means from at least three runs.
 
 ## Lessons from the runs
 
